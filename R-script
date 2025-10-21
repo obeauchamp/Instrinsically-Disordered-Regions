@@ -1,0 +1,146 @@
+#Make a dataframe with orginisms TBP AIUPred value
+  #general format for adding AIUPred values  
+    #AIUPred v0.1\ Created by Gabor Erdos and Zsuzsanna Dosztanyi\n# Submitted to NAR 2023 Web server issue', 'aiupred
+    #Insert AA sequence and download JSTOR file, use AIUPred Score as input
+name <- data.frame (AIUPred = c())
+
+#some data frames too big to run as one chunk in R, break data into smaller chunks, then use rbind to combine into 1 data frame
+name <-rbind(name_1, name_2)
+
+#Add a dataset column for each
+  #keeps track of which data each row came from once you combine multiple datasets 
+  #mutate(Position_from_end = n():1)
+    #adds a column that counts positions backward from the C-terminus (useful for plotting)
+name<-name %>%
+  mutate(Position_from_end = n():1, Dataset = "name")
+
+#add a value to each aa position
+name$Position <- 1:nrow(name)
+
+#view fist 5 values of data set (just to check everything looks good)
+head(name)
+
+#Combine datasets
+TBP_AIUPred <- bind_rows(TgTBP1_TGME49_291080,
+                           TgTBP2_TGME49_258680,
+                           TgTBP3_TGME49_236280, 
+                           P20226_TBP_Homosapiens,
+                           P62380_TBPL1_Homosapiens,
+                           Q6SJ96_TBPL2_Homosapiens,
+                           PF3D7_0506200,
+                           PF3D7_1428800,
+                           PVP01_1027800,
+                           PVP01_1320600,
+                           PBANKA_1105800,
+                           PBANKA_1015900,
+                           PGAL8A_00027300,
+                           PGAL8A_00300300,
+                           ETH2_1549200,
+                           ETH2_1220200,
+                           ETH2_1509900,
+                           TA20815,
+                           TA03075,
+                           BMR1_03g01240,
+                           BMR1_02g01415,
+                           YER148W,
+                           P29037_TBP_MOUSE,
+                           P62340_TBPL1_MOUSE,
+                           P28147_TBP1_ARATH,
+                           P28148_TBP2_ARATH,
+                           P20227_TBP_DROME,
+                           Q27896_TRF_DROME,
+                           Q7KA83_TRF2_DROME,
+                           NCLIV_027830, 
+                           NCLIV_042940,
+                           NCLIV_050530,
+                           SN3_00301620,
+                           SN3_00300415,
+                           cgd8_2030,
+                           cgd8_210)
+
+#Organize the dataset so certain TBPs appear next to each other
+dataset_names <- c(
+  "P20226_TBP_Homosapiens",
+  "P62380_TBPL1_Homosapiens",
+  "Q6SJ96_TBPL2_Homosapiens",
+  "Sacc_cerevTBP",
+  "P29037_TBP_MOUSE",
+  "P62340_TBPL1_MOUSE",
+  "P20227_TBP_DROME",
+  "Q27896_TRF_DROME",
+  "P28147_TBP1_ARATH",
+  "P28148_TBP2_ARATH",
+  "PF3D7_0506200",
+  "PF3D7_1428800",
+  "PVP01_1027800",
+  "PVP01_1320600",
+  "PBANKA_1105800",
+  "PBANKA_1015900",
+  "PGAL8A_00027300",
+  "PGAL8A_00300300",
+  "TA20815",
+  "TA03075",
+  "BMR1_03g01240",
+  "BMR1_02g01415",
+  "cgd8_2030",
+  "cgd8_210",
+  "ETH2_1549200",
+  "ETH2_1220200",
+  "ETH2_1509900",
+  "NCLIV_027830",
+  "NCLIV_042940",
+  "NCLIV_050530",
+  "TGME49_291080_TgTBP1",
+  "TGME49_258680_TgTBP2",
+  "TGME49_236280_TgTBP3"
+)
+ #took out Q7KA83_TRF2_DROME and sacrocystis TBPs to make point stronger
+
+# lapply to add the Dataset column to each data frame
+TBP_list <- lapply(dataset_names, function(x) {
+  df <- get(x)              
+  df$Dataset <- x           
+  df})
+
+  #lappy (function(x), runs the function of all elements in the list
+  #df <- get(x), fetches data frame using the name of the individual data 
+  #df$Dataset <-x, adds a column with each data set name
+
+#Binding all into one data frame
+TBP_AIUPred <- dplyr::bind_rows(TBP_list)
+
+# Reorder factor for plotting
+TBP_AIUPred$Dataset <- factor(TBP_AIUPred$Dataset, levels = dataset_names)
+
+## Step5:rev() flips the order, so coccidians at the bottom
+TBP_AIUPred$Dataset <- factor(
+  TBP_AIUPred$Dataset,
+  levels = rev(dataset_names))
+
+#for a heatmap
+library(dplyr)
+library(ggplot2)
+
+# Plot heatmap with continuous blue → red gradient and N→C axis
+library(ggplot2)
+library(scales)
+
+ggplot(TBP_AIUPred, aes(x = Position_from_end, y = Dataset, fill = AIUPred)) +
+  geom_tile() +
+  scale_fill_gradient(low = "blue", high = "red") +
+  scale_x_reverse(
+    breaks = pretty_breaks(n = 20)) +
+  theme_minimal() +
+  theme(
+    panel.grid = element_blank(),      
+    panel.background = element_blank(),
+    plot.background = element_blank(),
+    axis.text.y = element_text(hjust = 1),
+    plot.title = element_text(hjust = 0.5)
+  ) +
+  labs(
+    title = "Intrinsically Disordered Regions of TBPs",
+    x = "Position (aligned by C-terminus)",
+    y= NULL,
+    fill = "AIUPred"
+  )
